@@ -16,7 +16,7 @@ class Suggestion:
 
 
 class BasketModel:
-    def __init__(self, names, counts, pair_counts, train_receipts):
+    def __init__(self, names, counts, pair_counts, train_receipts, fallback_counts=None, fallback_receipts=None):
         self.names = names
         self.counts = counts
         self.train_receipts = train_receipts
@@ -24,10 +24,12 @@ class BasketModel:
         for a, b, count in pair_counts:
             self.neighbours[a][b] = count
             self.neighbours[b][a] = count
-        self.popular = sorted(counts, key=lambda item: (-counts[item], item))
+        self.fallback_counts = counts if fallback_counts is None else fallback_counts
+        self.fallback_receipts = train_receipts if fallback_receipts is None else fallback_receipts
+        self.popular = sorted(counts, key=lambda i: (-self.fallback_counts.get(i, 0), -counts[i], i))
 
     @classmethod
-    def fit(cls, baskets, min_pair_count=3):
+    def fit(cls, baskets, min_pair_count=3, *, recent_baskets=None):
         counts = Counter()
         pairs = Counter()
         names = {}
@@ -42,7 +44,13 @@ class BasketModel:
         if not n:
             raise ValueError("No training receipts")
         kept = [(a, b, v) for (a, b), v in sorted(pairs.items()) if v >= min_pair_count]
-        return cls(names, dict(counts), kept, n)
+        recent_counts = Counter()
+        recent_n = 0
+        if recent_baskets is not None:
+            for basket in recent_baskets:
+                recent_counts.update(basket.keys())
+                recent_n += 1
+        return cls(names, dict(counts), kept, n, dict(recent_counts) if recent_n else None, recent_n or n)
 
     def recommend(self, visible, k=5, *, use_rules=True):
         if k <= 0:
@@ -63,7 +71,7 @@ class BasketModel:
             if len(result) == k:
                 break
             if item not in visible and item not in rules:
-                result.append(Suggestion(item, self.counts[item] / self.train_receipts, "popularity"))
+                result.append(Suggestion(item, self.fallback_counts.get(item, 0) / self.fallback_receipts, "popularity"))
         return result
 
     def save(self, path):
@@ -72,6 +80,8 @@ class BasketModel:
                  for b, count in sorted(self.neighbours[a].items()) if a < b]
         data = {"names": self.names, "counts": self.counts, "pair_counts": pairs,
                 "train_receipts": self.train_receipts}
+        if self.fallback_counts is not self.counts:
+            data.update(fallback_counts=self.fallback_counts, fallback_receipts=self.fallback_receipts)
         Path(path).write_text(json.dumps(data, ensure_ascii=False, sort_keys=True,
                                          separators=(",", ":")) + "\n", encoding="utf-8")
 

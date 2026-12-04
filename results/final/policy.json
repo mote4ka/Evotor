@@ -1,0 +1,8 @@
+{
+  "method": "frozen_rules",
+  "use_rules": true,
+  "training_end_exclusive": "2026-09-16",
+  "validation_start": "2026-09-16",
+  "test_start": "2026-10-04",
+  "sheet": "15_supermarket_2"
+}

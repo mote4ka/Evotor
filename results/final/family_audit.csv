@@ -1,0 +1,3 @@
+period,queries,visible_family,duplicate_in_top5,target_in_visible_family,original_hits,filtered_hits
+test,652,12,0,1,93,93
+validation,490,8,0,1,75,75

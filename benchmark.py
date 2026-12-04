@@ -69,7 +69,7 @@ def evaluate(model, baskets, dates):
     return records
 
 
-def metrics(records, model):
+def metrics(records, model, *, catalogs=None):
     groups = defaultdict(list)
     for row in records:
         groups[row["period"], row["method"]].append(row)
@@ -93,8 +93,8 @@ def metrics(records, model):
                 "period": period, "method": method, "k": k, "queries": n, "hits": hits,
                 "precision": hits / (k * n), "recall": hits / n, "hit_rate": hits / n,
                 "map": reciprocal / n, "mrr": reciprocal / n, "ndcg": discounted / n,
-                "catalog_coverage": len(exposed) / len(model.counts),
-                "unseen_targets": sum(r["target"] not in model.counts for r in group),
+                "catalog_coverage": len(exposed) / (len(model.counts) if catalogs is None else len(catalogs[period, method])),
+                "unseen_targets": sum(not r["known_target"] if "known_target" in r else r["target"] not in model.counts for r in group),
             })
     return result
 
