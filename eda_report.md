@@ -49,3 +49,53 @@
 ## Что это означает для оценки
 
 В выбранном ассортименте с 1 мая по 15 сентября осталось 12 123 обучающих чека и 1 897 SKU. На валидации с 16 сентября по 3 октября проверены 490 корзин, на тесте с 4 по 31 октября — 652. В тесте 76 скрытых целей отсутствовали в замороженном каталоге. Реальный порядок сканирования, остатки, показы и реакции покупателей в книге отсутствуют. Можно оценить восстановление покупки, а добавочные продажи требуют отдельного эксперимента. [Результаты по всем методам](results/final/metrics.csv)
+
+
+## Сверка числа чеков по исходной книге
+
+На листе `15_supermarket_2` считаем уникальные `receipt_id` после каждого этапа отбора.
+
+| Этап отбора | Уникальных чеков |
+|---|---:|
+| Все чеки на листе | 21 190 |
+| Только продажи (`operation_type = Приход`) | 21 128 |
+| Продажи после отбора девяти продуктовых подкатегорий | 14 110 |
+| Тестовые корзины с минимум двумя разными артикулами после отбора подкатегорий | 652 |
+
+Тестовый период — с **4 по 31 октября 2026 года включительно**. В коде границы заданы как `TEST_START <= day < END`, где `END` — 1 ноября. Размер корзины считаем по уникальным `pn_id_external` после фильтрации. Пересчитанные итоги для всего листа, продаж и теста совпали с ранее опубликованными числами. Число чеков после отбора подкатегорий добавлено в эту таблицу.
+
+Для повторения запустите в Bash из корня репозитория в окружении с Python 3.10 или новее. Команды читают исходную книгу и выводят четыре числа без перезаписи результатов эксперимента.
+
+```bash
+python -m pip install -r requirements.txt
+python - <<'PY'
+from pyxlsb import open_workbook
+
+from benchmark import SHEET
+from final_benchmark import END, TEST_START, WORKBOOK, read_receipts
+
+all_receipts = set()
+sale_receipts = set()
+with open_workbook(str(WORKBOOK)) as book, book.get_sheet(SHEET) as sheet:
+    rows = sheet.rows()
+    headers = [cell.v for cell in next(rows)]
+    receipt_column = headers.index("receipt_id")
+    operation_column = headers.index("operation_type")
+    for row in rows:
+        receipt = row[receipt_column].v
+        all_receipts.add(receipt)
+        if row[operation_column].v == "Приход":
+            sale_receipts.add(receipt)
+
+baskets, dates = read_receipts(WORKBOOK)
+test_count = sum(
+    TEST_START <= dates[receipt] < END and len(basket) >= 2
+    for receipt, basket in baskets.items()
+)
+
+print("Всего на листе:", len(all_receipts))
+print("После исключения возвратов:", len(sale_receipts))
+print("После отбора категорий:", len(baskets))
+print("В тесте с минимум двумя артикулами:", test_count)
+PY
+```
