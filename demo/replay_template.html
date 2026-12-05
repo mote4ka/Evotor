@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>ЧекПлюс · Рекомендации на кассе</title>
+  <style>
+    :root {
+      --paper: #fff;
+      --wash: #f7f7f8;
+      --ink: #171719;
+      --muted: #58585d;
+      --rule: #dcdbdf;
+      --accent: #e4002b;
+      --accent-text: #bf0024;
+      --accent-hover: #bd0024;
+      font-family: "Helvetica Neue", Arial, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font-size: 15px; line-height: 1.45; }
+    h1, h2, h3, p { margin: 0; }
+    button, summary { font: inherit; }
+    button { color: inherit; }
+    button, summary { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+    [hidden] { display: none !important; }
+    .wrap { width: min(1200px, calc(100% - 96px)); margin-inline: auto; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .masthead { border-bottom: 1px solid var(--rule); }
+    .masthead .wrap {
+      min-height: 65px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 22px; font-weight: 720; letter-spacing: -.05em; }
+    .brand-icon { position: relative; display: grid; width: 31px; height: 31px; place-items: center; background: var(--accent); }
+    .brand-icon::before {
+      content: "";
+      width: 12px;
+      height: 16px;
+      background: var(--paper);
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 75% 82%, 50% 100%, 25% 82%, 0 100%);
+    }
+    .brand-icon::after {
+      content: "";
+      position: absolute;
+      width: 6px;
+      height: 2px;
+      top: 11px;
+      background: var(--accent);
+      box-shadow: 0 4px var(--accent);
+    }
+    .project { color: var(--muted); font-size: 13px; font-weight: 550; text-align: right; }
+    .intro { padding-block: 35px 31px; border-bottom: 1px solid var(--ink); }
+    .intro h1 {
+      font-size: clamp(43px, 5.4vw, 78px);
+      line-height: 1;
+      font-weight: 740;
+      letter-spacing: -.068em;
+      text-wrap: balance;
+    }
+    .intro p { color: var(--muted); max-width: 58ch; margin-top: 16px; }
+    .workspace { display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: start; }
+    .receipt-nav { padding: 22px 23px 24px 0; }
+    .receipt-nav h2 { font-size: 14px; margin-bottom: 12px; }
+    .receipt-button {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr) 8px;
+      align-items: center;
+      gap: 9px;
+      text-align: left;
+      background: var(--paper);
+      padding: 10px 9px;
+      min-height: 58px;
+      border: 0;
+      border-top: 1px solid var(--rule);
+    }
+    .receipt-button:last-child { border-bottom: 1px solid var(--rule); }
+    .receipt-button:hover { background: var(--wash); }
+    .receipt-button[aria-pressed="true"] { background: var(--wash); box-shadow: inset 3px 0 var(--accent); }
+    .receipt-number { font-size: 21px; font-weight: 680; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
+    .receipt-button[aria-pressed="true"] .receipt-number { color: var(--accent-text); }
+    .receipt-copy { min-width: 0; }
+    .receipt-copy strong, .receipt-copy > span {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .receipt-copy strong { font-size: 13px; }
+    .receipt-copy > span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .chevron { width: 6px; height: 6px; border-block-start: 1px solid; border-inline-end: 1px solid; transform: rotate(45deg); }
+    .replay { min-width: 0; padding: 20px 0 28px 25px; border-left: 1px solid var(--rule); }
+    .receipt-header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .receipt-header h2 { font-size: 24px; font-weight: 710; letter-spacing: -.04em; }
+    .receipt-header time { color: var(--muted); font-size: 13px; }
+    .receipt-grid {
+      display: grid;
+      grid-template-columns: minmax(0, .86fr) minmax(0, 1.35fr);
+      grid-template-areas: "basket suggestions" "reveal suggestions";
+      grid-template-rows: auto 1fr;
+      align-items: start;
+      gap: 14px 15px;
+    }
+    .basket { grid-area: basket; }
+    .suggestions { grid-area: suggestions; }
+    .card { min-width: 0; border: 1px solid var(--rule); }
+    .card-header {
+      min-height: 50px;
+      display: flex;
+      gap: 6px 12px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 12px 15px;
+      border-bottom: 1px solid var(--rule);
+      background: var(--wash);
+    }
+    .card-header h3 { font-weight: 700; font-size: 17px; letter-spacing: -.025em; }
+    .count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .basket-list, .recommendation-list { margin: 0; padding: 0; list-style: none; }
+    .basket-list > li { position: relative; padding: 11px 14px 11px 32px; font-weight: 550; overflow-wrap: anywhere; }
+    .basket-list > li::before {
+      content: "";
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      top: 18px;
+      left: 15px;
+      border: 1px solid #73737a;
+    }
+    .basket-list > li + li, .recommendation + .recommendation { border-top: 1px solid var(--rule); }
+    .recommendation {
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 10px;
+      padding: 11px 14px;
+    }
+    .recommendation-copy { min-width: 0; overflow-wrap: anywhere; }
+    .recommendation strong { font-weight: 680; }
+    .position, .score { font-variant-numeric: tabular-nums; }
+    .position { color: var(--muted); font-size: 12px; padding-top: 3px; }
+    .score { font-weight: 700; white-space: nowrap; }
+    .reason { display: block; margin-top: 3px; color: var(--muted); font-size: 13px; line-height: 1.32; }
+    .match-label { display: block; font-size: 12px; color: var(--accent-text); font-weight: 700; margin-top: 4px; }
+    .recommendation[data-match].is-revealed {
+      background: var(--wash);
+      box-shadow: inset 3px 0 var(--accent);
+    }
+    .reveal { grid-area: reveal; min-width: 0; }
+    .reveal summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 50px;
+      list-style: none;
+      color: var(--paper);
+      background: var(--accent);
+      padding: 12px 15px;
+      font-weight: 700;
+    }
+    .reveal summary::-webkit-details-marker { display: none; }
+    .reveal summary:hover { background: var(--accent-hover); }
+    .toggle-icon { width: 12px; height: 12px; flex: 0 0 auto; position: relative; }
+    .toggle-icon::before, .toggle-icon::after {
+      content: "";
+      position: absolute;
+      background: currentColor;
+      inset: 5px 0;
+    }
+    .toggle-icon::after { inset: 0 5px; }
+    .hide-label, .reveal[open] .show-label, .reveal[open] .toggle-icon::after { display: none; }
+    .reveal[open] .hide-label { display: inline; }
+    .outcome { padding: 13px 15px 15px; border: 1px solid var(--rule); border-top: 0; overflow-wrap: anywhere; }
+    .verdict { color: var(--accent-text); font-size: 12px; font-weight: 750; text-transform: uppercase; letter-spacing: .07em; }
+    .actual-item { font-weight: 700; line-height: 1.3; margin-top: 5px; }
+    .result { color: var(--muted); font-size: 13px; margin-top: 5px; }
+    .empty { color: var(--muted); padding: 12px 15px; }
+    .footer { padding: 14px 0 22px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 12px; }
+    @media (max-width: 1050px) {
+      .wrap { width: calc(100% - 64px); }
+      .workspace { grid-template-columns: 185px minmax(0, 1fr); }
+      .receipt-nav { padding-right: 17px; }
+      .replay { padding-left: 18px; }
+    }
+    @media (max-width: 900px) {
+      .wrap { width: calc(100% - 44px); }
+      .workspace { display: block; }
+      .receipt-nav { padding: 17px 0 14px; border-bottom: 1px solid var(--rule); }
+      .receipt-nav h2 { margin-bottom: 9px; }
+      .receipt-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px; }
+      .receipt-button, .receipt-button:last-child { border: 1px solid var(--rule); }
+      .replay { border: 0; padding: 17px 0 20px; }
+    }
+    @media (max-width: 620px) {
+      .wrap { width: calc(100% - 36px); }
+      .masthead .wrap { min-height: 58px; }
+      .intro { padding-block: 25px 22px; }
+      .intro h1 { font-size: clamp(37px, 8.3vw, 51px); text-wrap: initial; }
+      .intro p { margin-top: 11px; }
+      .receipt-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "basket" "suggestions" "reveal"; grid-template-rows: auto; gap: 12px; }
+      .receipt-button { min-height: 49px; padding-block: 6px; }
+      .recommendation { grid-template-columns: 20px minmax(0, 1fr) auto; gap: 7px; padding-inline: 12px; }
+    }
+    @media print {
+      .receipt-nav, .reveal summary { display: none; }
+      .workspace { display: block; }
+      .replay { border: 0; padding-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap">
+      <div class="brand"><span class="brand-icon" aria-hidden="true"></span>ЧекПлюс</div>
+      <p class="project">Кейс «Эвотор ОФД» · Команда № 15</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <header class="intro">
+      <h1>Что предложить к покупке?</h1>
+      <p>Выберите тестовый чек, посмотрите подсказки для кассира и откройте скрытый товар, чтобы проверить модель.</p>
+    </header>
+    <div class="workspace">
+      <nav class="receipt-nav" aria-labelledby="examples-heading">
+        <h2 id="examples-heading">Тестовые чеки</h2>
+        <div class="receipt-options">$buttons</div>
+      </nav>
+      <div class="replay">$panels</div>
+    </div>
+    <footer class="footer">Для пары процент рассчитан среди чеков с указанным товаром. Для популярной рекомендации — среди всех чеков в истории популярности.</footer>
+  </main>
+  <script>
+    const buttons = [...document.querySelectorAll(".receipt-button")];
+    const panels = buttons.map(button => document.getElementById(button.getAttribute("aria-controls")));
+
+    buttons.forEach((button, index) => {
+      button.addEventListener("click", () => {
+        if (button.getAttribute("aria-pressed") === "true") return;
+        buttons.forEach((option, position) => {
+          const selected = position === index;
+          option.setAttribute("aria-pressed", String(selected));
+          panels[position].hidden = !selected;
+          if (!selected) panels[position].querySelector(".reveal").open = false;
+        });
+      });
+    });
+
+    panels.forEach(panel => {
+      const match = panel.querySelector("[data-match]");
+      if (!match) return;
+      const reveal = panel.querySelector(".reveal");
+      reveal.addEventListener("toggle", () => {
+        match.classList.toggle("is-revealed", reveal.open);
+        match.querySelector(".match-label").hidden = !reveal.open;
+      });
+    });
+  </script>
+</body>
+</html>
