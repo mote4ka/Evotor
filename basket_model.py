@@ -53,9 +53,10 @@ class BasketModel:
         return cls(names, dict(counts), kept, n, dict(recent_counts) if recent_n else None, recent_n or n)
 
     def recommend(self, visible, k=5, *, use_rules=True):
+        """Return up to k additions for one SKU string or an iterable of SKU strings."""
         if k <= 0:
             return []
-        visible = set(visible)
+        visible = {visible} if isinstance(visible, str) else set(visible)
         rules = {}
         if use_rules:
             for a in sorted(visible):
